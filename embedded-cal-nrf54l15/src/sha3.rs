@@ -73,6 +73,8 @@ impl embedded_cal::HashAlgorithm for HashAlgorithm {
         self.variant().output_len()
     }
 
+    // Note that at the time of writing, there are no COSE numbers assigned to SHA-3: the SHAKE values (-18, -45) are differently parametrized; see <https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values> for concrete differences.
+
     fn from_ni_id(id: u8) -> Option<Self> {
         match id {
             9 => Some(HashAlgorithm::Sha3_224),
