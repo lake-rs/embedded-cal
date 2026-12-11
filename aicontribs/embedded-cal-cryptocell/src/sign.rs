@@ -9,9 +9,7 @@
 
 use crate::ec::sub_words;
 use crate::{CryptoCellCal, ct};
-use embedded_cal::util::p256::{
-    P, P256_GX_BYTES, P256_GY_BYTES, bytes_to_words, p256_recover_y, words_to_bytes,
-};
+use embedded_cal::util::p256::{P, P256_GX_BYTES, P256_GY_BYTES, bytes_to_words, words_to_bytes};
 use embedded_cal::{ImportError, SignatureInvalid};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -151,7 +149,7 @@ impl embedded_cal::SignProvider for CryptoCellCal {
                 };
                 let x: [u8; 32] = data[1..].try_into().expect("length checked");
                 // Fails for x >= p and for x not on the curve.
-                let mut y = p256_recover_y(&x)?;
+                let mut y = self.p256_recover_y(&x)?;
                 if y[31] & 1 != parity {
                     // y != 0, as P-256 has no point of order 2.
                     let mut negated = P;

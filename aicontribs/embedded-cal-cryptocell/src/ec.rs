@@ -26,7 +26,7 @@
 
 use crate::pka::{Pka, cswap};
 use crate::{CryptoCellCal, ct};
-use embedded_cal::util::p256::{P, P256_GX_BYTES, P256_GY_BYTES, P256_ORDER};
+use embedded_cal::util::p256::{B, P, P256_GX_BYTES, P256_GY_BYTES, P256_ORDER, bytes_to_words};
 use rand_core::Rng as _;
 use zeroize::Zeroize;
 
@@ -50,6 +50,10 @@ const P256_P_MINUS_2: [u32; 8] = [
 ];
 const P256_N_MINUS_2: [u32; 8] = [
     0xFC63254F, 0xF3B9CAC2, 0xA7179E84, 0xBCE6FAAD, 0xFFFFFFFF, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF,
+];
+/// (p + 1) / 4: as p ≡ 3 mod 4, a^((p+1)/4) is a square root of a whenever one exists.
+const P256_SQRT_EXP: [u32; 8] = [
+    0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x40000000, 0xC0000000, 0x3FFFFFFF,
 ];
 
 const X25519_P: [u32; 8] = [
@@ -325,6 +329,55 @@ impl CryptoCellCal {
             None
         } else {
             Some(x)
+        }
+    }
+
+    /// P-256 point decompression: a y-coordinate for the big-endian x-coordinate `x`, i.e. a
+    /// square root of x^3 + ax + b mod p.
+    ///
+    /// Which of the two roots (y or p - y) is returned is not specified. Fails if x >= p or if x
+    /// is not the x-coordinate of a curve point. Only public data (public keys) is handled, so the
+    /// checks branch freely.
+    pub(crate) fn p256_recover_y(
+        &mut self,
+        x: &[u8; 32],
+    ) -> Result<[u8; 32], embedded_cal::ImportError> {
+        // The PKA's modular operations need reduced inputs.
+        if ge_words(&bytes_to_words(x), &P) {
+            return Err(embedded_cal::ImportError);
+        }
+
+        let [r_x, r_t, r_ax, r_b, r_rhs, r_y] = W_T;
+        let r_check = W_ZINV;
+
+        let pka = self.pka(256);
+        pka.p256_setup();
+        pka.load_be(r_x, x);
+        pka.load(r_b, &B);
+
+        // rhs = x^3 + a x + b
+        pka.mod_mul(r_t, r_x, r_x);
+        pka.mod_mul(r_t, r_t, r_x);
+        pka.mod_mul(r_ax, W_A, r_x);
+        pka.mod_add(r_t, r_t, r_ax);
+        pka.mod_add(r_rhs, r_t, r_b);
+
+        // y = rhs^((p+1)/4); it is a square root of rhs exactly if rhs is a square.
+        pka.load(W_EXP, &P256_SQRT_EXP);
+        pka.mod_exp(r_y, r_rhs, W_EXP);
+        pka.mod_mul(r_check, r_y, r_y);
+
+        let mut rhs = [0u8; 32];
+        let mut check = [0u8; 32];
+        let mut y = [0u8; 32];
+        pka.read_be(r_rhs, &mut rhs);
+        pka.read_be(r_check, &mut check);
+        pka.read_be(r_y, &mut y);
+
+        if check == rhs {
+            Ok(y)
+        } else {
+            Err(embedded_cal::ImportError)
         }
     }
 

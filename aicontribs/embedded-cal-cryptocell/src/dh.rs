@@ -6,7 +6,7 @@
 
 use embedded_cal::plumbing::ec::{Ec, EcPrimitives};
 use embedded_cal::util::montgomery::{clamp_x448, clamp_x25519, mask_u_x25519};
-use embedded_cal::util::p256::{P256_GX_BYTES, P256_GY_BYTES, p256_recover_y};
+use embedded_cal::util::p256::{P256_GX_BYTES, P256_GY_BYTES};
 use rand_core::Rng as _;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -205,7 +205,7 @@ impl embedded_cal::DhProvider for super::CryptoCellCal {
         match alg {
             DhAlgorithm::EcdhP256 => {
                 let x: [u8; _] = data.try_into().map_err(|_| embedded_cal::ImportError)?;
-                let y = p256_recover_y(&x)?;
+                let y = self.p256_recover_y(&x)?;
                 Ok(PublicKey::EcdhP256(self.p256().point(x.into(), y.into())))
             }
             DhAlgorithm::X25519 => {
