@@ -11,8 +11,10 @@
 //!   curves", 2016, Algorithm 1). Being complete, the same formula also doubles and handles the
 //!   point at infinity, so every scalar bit costs exactly one addition and one doubling.
 //! * X25519 and X448 use the RFC 7748 Montgomery ladder.
+//! * ECDSA verification, which only handles public data, computes u1·G + u2·Q in one joint
+//!   double-and-add pass (Shamir's trick) instead of two ladders.
 //!
-//! In both ladders, scalar bits only select *which registers* an operation acts on (through
+//! In the ladders, scalar bits only select *which registers* an operation acts on (through
 //! [`cswap`] on register indices, computed with masks, not branches); the sequence of PKA
 //! operations, the CPU's control flow and all loop bounds are independent of the scalar. Results
 //! derived from secrets are returned without inspecting them (the point at infinity simply comes
@@ -80,14 +82,13 @@ const X448_A24: u32 = 39081;
 
 const W_A: u8 = 2;
 const W_B3: u8 = 3;
-/// Four point triples (X, Y, Z) that the ladder rotates through.
+/// Four point triples (X, Y, Z) that the ladder rotates through; in [`CryptoCellCal::p256_mul_add`],
+/// G, Q, G + Q and the accumulator.
 const W_LADDER: [[u8; 3]; 4] = [[4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]];
 /// Temporaries of the addition formula.
 const W_T: [u8; 6] = [16, 17, 18, 19, 20, 21];
-/// Input point of a ladder; reused as output of the final addition in [`CryptoCellCal::p256_mul_add`].
+/// Input point of a ladder; the accumulator's alternate in [`CryptoCellCal::p256_mul_add`].
 const W_BASE: [u8; 3] = [22, 23, 24];
-/// Holds the first product while the second one is computed.
-const W_HELD: [u8; 3] = [25, 26, 27];
 const W_ZINV: u8 = 28;
 const W_EXP: u8 = 29;
 
@@ -154,11 +155,16 @@ impl Pka<'_> {
         self.load(W_B3, &P256_B3);
     }
 
+    /// Loads an affine point (big-endian coordinates) as (x:y:1) into `t`.
+    fn p256_load_point(&self, t: Triple, x: &[u8; 32], y: &[u8; 32]) {
+        self.load_be(t[0], x);
+        self.load_be(t[1], y);
+        self.set_word(t[2], 1);
+    }
+
     /// Loads an affine point (big-endian coordinates) as (x:y:1) into [`W_BASE`].
     fn p256_load_base(&self, x: &[u8; 32], y: &[u8; 32]) {
-        self.load_be(W_BASE[0], x);
-        self.load_be(W_BASE[1], y);
-        self.set_word(W_BASE[2], 1);
+        self.p256_load_point(W_BASE, x, y);
     }
 
     /// Computes k * [`W_BASE`] for a big-endian scalar k; returns the triple holding the
@@ -302,6 +308,11 @@ impl CryptoCellCal {
     /// Computes the affine x-coordinate of u1 * G + u2 * Q (ECDSA verification).
     ///
     /// Returns `None` if the sum is the point at infinity.
+    ///
+    /// **Not constant time**: all inputs must be public, as they are in signature verification.
+    /// The scalars are processed together, most significant bit first (Shamir's trick): every bit
+    /// position costs one doubling, plus one addition of G, Q or the precomputed G + Q unless both
+    /// bits are zero. That is about 448 point operations instead of the 1024 of two ladders.
     pub(crate) fn p256_mul_add(
         &mut self,
         u1: &[u8; 32],
@@ -312,19 +323,44 @@ impl CryptoCellCal {
         let pka = self.pka(256);
         pka.p256_setup();
 
-        pka.p256_load_base(&P256_GX_BYTES, &P256_GY_BYTES);
-        let r = pka.p256_ladder(u1);
-        for i in 0..3 {
-            pka.copy(W_HELD[i], r[i]);
+        let [g, q, gq, mut acc] = W_LADDER;
+        let mut spare = W_BASE;
+        pka.p256_load_point(g, &P256_GX_BYTES, &P256_GY_BYTES);
+        pka.p256_load_point(q, qx, qy);
+        // Complete formula: also right if Q = G or Q = -G.
+        pka.rcb_add(g, q, gq);
+
+        let bit = |k: &[u8; 32], i: usize| (k[31 - i / 8] >> (i % 8)) & 1;
+        // Until the first set bit, the accumulator would be the point at infinity; it is only
+        // initialized there, which skips the leading doublings.
+        let mut started = false;
+        for i in (0..256).rev() {
+            if started {
+                pka.rcb_add(acc, acc, spare);
+                (acc, spare) = (spare, acc);
+            }
+            let addend = match (bit(u1, i), bit(u2, i)) {
+                (0, 0) => continue,
+                (1, 0) => g,
+                (0, 1) => q,
+                _ => gq,
+            };
+            if started {
+                pka.rcb_add(acc, addend, spare);
+                (acc, spare) = (spare, acc);
+            } else {
+                for j in 0..3 {
+                    pka.copy(acc[j], addend[j]);
+                }
+                started = true;
+            }
+        }
+        if !started {
+            // u1 = u2 = 0
+            return None;
         }
 
-        pka.p256_load_base(qx, qy);
-        let r = pka.p256_ladder(u2);
-        // The base is no longer needed; reuse it as the output.
-        pka.rcb_add(W_HELD, r, W_BASE);
-
-        // Public data only (verification), so testing for infinity is fine here.
-        let (x, y) = pka.p256_affine(W_BASE);
+        let (x, y) = pka.p256_affine(acc);
         if ct::is_zero_mask(&x) & ct::is_zero_mask(&y) == 0xFF {
             None
         } else {
