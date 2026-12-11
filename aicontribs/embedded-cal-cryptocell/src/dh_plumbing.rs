@@ -93,11 +93,15 @@ impl Ec for CryptoCellCal {
     const MAX_SCALAR_LENGTH: usize = 56;
 
     type PrimitivesP256 = Self;
+    type PrimitivesP384 = EmptyCal;
     type PrimitivesX25519 = Self;
     type PrimitivesX448 = Self;
 
     fn p256(&mut self) -> &mut Self::PrimitivesP256 {
         self
+    }
+    fn p384(&mut self) -> &mut Self::PrimitivesP384 {
+        &mut self.empty
     }
     fn x25519(&mut self) -> &mut Self::PrimitivesX25519 {
         self
@@ -105,6 +109,13 @@ impl Ec for CryptoCellCal {
     fn x448(&mut self) -> &mut Self::PrimitivesX448 {
         self
     }
+}
+
+// The CryptoCell can do ECDSA in hardware, but that is not wired up yet.
+impl embedded_cal::plumbing::ecdsa::Ecdsa for CryptoCellCal {}
+
+impl embedded_cal::plumbing::ecdsa::EcdsaPrimitives<P256> for CryptoCellCal {
+    const HAS_ECDSA: bool = false;
 }
 
 pub(crate) trait NrfCurve: Curve {

@@ -6,6 +6,7 @@ mod aead;
 mod descriptor;
 mod dh;
 mod dh_plumbing;
+mod ecdsa_plumbing;
 mod microcode;
 mod sha3;
 mod try_rng;
