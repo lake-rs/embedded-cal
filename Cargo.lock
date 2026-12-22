@@ -598,14 +598,6 @@ dependencies = [
 [[package]]
 name = "embedded-cal"
 version = "0.2.0"
-dependencies = [
- "hax-lib 0.4.0",
- "rand_core",
-]
-
-[[package]]
-name = "embedded-cal"
-version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e95fa01411295a391d2e1b8a112f39a6a820303bbc743416da06edfb6d06c8e3"
 dependencies = [
@@ -614,8 +606,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "embedded-cal"
+version = "0.3.0"
+dependencies = [
+ "hax-lib 0.4.0",
+ "rand_core",
+]
+
+[[package]]
 name = "embedded-cal-cryptocell"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
@@ -623,7 +623,7 @@ dependencies = [
  "defmt-rtt",
  "defmt-test",
  "embedded-alloc",
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "embedded-cal-examples",
  "embedded-cal-software-demo",
  "embedded-cal-testvectors",
@@ -636,12 +636,12 @@ dependencies = [
 
 [[package]]
 name = "embedded-cal-examples"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "colog",
  "defmt",
  "defmt-or-log",
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "embedded-cal-libcrux",
  "embedded-cal-rustcrypto",
  "embedded-cal-testvectors",
@@ -650,9 +650,9 @@ dependencies = [
 
 [[package]]
 name = "embedded-cal-libcrux"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "embedded-cal-rand",
  "embedded-cal-testvectors",
  "libcrux-iot-aes",
@@ -666,7 +666,7 @@ dependencies = [
 
 [[package]]
 name = "embedded-cal-nrf54l15"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
@@ -674,7 +674,7 @@ dependencies = [
  "defmt-rtt",
  "defmt-test",
  "embedded-alloc",
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "embedded-cal-examples",
  "embedded-cal-software-demo",
  "embedded-cal-testvectors",
@@ -687,21 +687,21 @@ dependencies = [
 
 [[package]]
 name = "embedded-cal-rand"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "rand",
  "rand_core",
 ]
 
 [[package]]
 name = "embedded-cal-rustcrypto"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aes",
  "ccm",
  "digest",
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "embedded-cal-rand",
  "embedded-cal-testvectors",
  "generic-array",
@@ -716,16 +716,16 @@ dependencies = [
 
 [[package]]
 name = "embedded-cal-software-demo"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "embedded-cal-testvectors",
  "rand_core",
 ]
 
 [[package]]
 name = "embedded-cal-stm32wba55"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
@@ -733,7 +733,7 @@ dependencies = [
  "defmt-rtt",
  "defmt-test",
  "embedded-alloc",
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "embedded-cal-examples",
  "embedded-cal-software-demo",
  "embedded-cal-testvectors",
@@ -746,9 +746,9 @@ dependencies = [
 
 [[package]]
 name = "embedded-cal-testvectors"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
- "embedded-cal 0.2.0",
+ "embedded-cal 0.3.0",
  "hexlit",
  "rand_core",
 ]
@@ -1114,7 +1114,7 @@ version = "0.0.1-alpha.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2fca6d049fb4e824bc808b2e0caa7e411155a8bcedd3cc60b61a7c6702790b00"
 dependencies = [
- "embedded-cal 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "embedded-cal 0.2.0",
  "libcrux-hacl-rs",
  "libcrux-macros",
  "libcrux-secrets",
