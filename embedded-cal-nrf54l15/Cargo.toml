@@ -26,6 +26,9 @@ harness = false
 [[test]]
 name = "libcrux-p256"
 harness = false
+# Disabled until there is a libcrux-iot-p256 release that depends on
+# embedded-cal 0.3; until then, its plumbing traits are not the ones we implement.
+test = false
 
 [dependencies]
 embedded-cal.workspace = true

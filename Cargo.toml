@@ -62,6 +62,3 @@ embedded-cal-libcrux = { version = "0.2.0", path = "./embedded-cal-libcrux" }
 
 [workspace.metadata.release]
 sign-tag = true
-
-[patch.crates-io]
-embedded-cal = { path = "./embedded-cal" }
